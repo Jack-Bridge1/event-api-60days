@@ -1,21 +1,17 @@
-import pytest
+import logging
+from unittest.mock import Mock
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+import cache
+import main
 from db import Base, get_db
 from main import app
-import cache
-import models
 
-import logging
-
-import pytest
-
-import main
-from unittest.mock import Mock
 
 class FakeRedis:
     def __init__(self):
@@ -183,8 +179,8 @@ def test_api_latency_warning(client, monkeypatch, caplog, duration_ms, should_wa
     if should_warn:
         request_id = response.headers["X-Request-ID"]
         assert warnings == [
-            f"slow_api_request request_id={request_id} "
-            f"route=health duration_ms={duration_ms:.2f}"
+            (f"slow_api_request request_id={request_id} "
+            f"route=health duration_ms={duration_ms:.2f}")
         ]
     else:
         assert warnings == []

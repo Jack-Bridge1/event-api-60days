@@ -1,6 +1,6 @@
+from redis.exceptions import ConnectionError
 
 import cache
-from redis.exceptions import ConnectionError
 
 
 class FakeRedis:
@@ -19,9 +19,7 @@ class FakeRedis:
 
 def test_metrics_cache_lifecycle(monkeypatch):
     fake = FakeRedis()
-    monkeypatch.setattr(
-        cache, "redis_client", fake
-    )
+    monkeypatch.setattr(cache, "redis_client", fake)
 
     value, state = cache.get_cached_metrics()
     assert value is None
@@ -46,9 +44,7 @@ def test_redis_failure_bypasses_cache(monkeypatch):
         def get(self, key):
             raise ConnectionError("Redis unavailable")
 
-    monkeypatch.setattr(
-        cache, "redis_client", UnavailableRedis()
-    )
+    monkeypatch.setattr(cache, "redis_client", UnavailableRedis())
 
     value, state = cache.get_cached_metrics()
 

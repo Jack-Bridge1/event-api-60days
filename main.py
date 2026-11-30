@@ -1,61 +1,43 @@
+import logging
+import os
 from datetime import datetime
+from time import perf_counter_ns
 from typing import Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Response
-from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session
-
-from db import get_db
-from models import EventRecord
-
-from sqlalchemy import text
-from sqlalchemy.exc import OperationalError
-
-from cache import (
-    get_cached_metrics,
-    set_cached_metrics,
-    invalidate_metrics_cache,
-)
-
-from fastapi import BackgroundTasks
-from tasks import record_recent_event
-
-import logging
-from celery_app import celery_app
-
-from kombu.exceptions import OperationalError as BrokerOperationalError
-from jobs import record_recent_event_job
-
-from fastapi import Request
-
-from observability import (
-    configure_logging,
-    get_request_id,
-    request_id_context,
-    HTTP_REQUESTS,
-    HTTP_DURATION,
-)
-
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
-from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
-from db import engine
-
-from fastapi import Request, Response
+from kombu.exceptions import OperationalError as BrokerOperationalError
 from prometheus_client import (
     CONTENT_TYPE_LATEST,
     generate_latest,
 )
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
+from sqlalchemy.orm import Session
 
-import logging
-import os
-from time import perf_counter_ns
+from cache import (
+    get_cached_metrics,
+    invalidate_metrics_cache,
+    set_cached_metrics,
+)
+from celery_app import celery_app
+from db import engine, get_db
+from jobs import record_recent_event_job
+from models import EventRecord
+from observability import (
+    HTTP_DURATION,
+    HTTP_REQUESTS,
+    configure_logging,
+    get_request_id,
+    request_id_context,
+)
 
 logging.basicConfig(level=logging.INFO)
 
 SLOW_REQUEST_THRESHOLD_MS = int(os.getenv("SLOW_REQUEST_THRESHOLD_MS", "500"))
 EventType = Literal["click", "page_view", "purchase"]
+
 
 class EventCreate(BaseModel):
     source: str = Field(min_length=2, max_length=100)
@@ -74,14 +56,13 @@ app = FastAPI(title="Event Platform API")
 
 logger = configure_logging()
 
+
 @app.middleware("http")
 async def observe_http_requests(
     request: Request,
     call_next,
 ):
-    request_id = get_request_id(
-        request.headers.get("X-Request-ID")
-    )
+    request_id = get_request_id(request.headers.get("X-Request-ID"))
 
     request.state.request_id = request_id
 
@@ -143,6 +124,7 @@ async def observe_http_requests(
 def health():
     return {"status": "ok"}
 
+
 @app.get("/ready")
 def readiness():
     try:
@@ -171,7 +153,7 @@ def create_event(
     payload: EventCreate,
     request: Request,
     response: Response,
-    session: Session = Depends(get_db)
+    session: Session = Depends(get_db),
 ):
     event = EventRecord(**payload.model_dump())
 
@@ -205,33 +187,25 @@ def create_event(
 
 @app.get("/events", response_model=list[EventRead])
 def list_events(
-    session: Session = Depends(get_db),
-    event_type: EventType | None = None
+    session: Session = Depends(get_db), event_type: EventType | None = None
 ):
     stmt = select(EventRecord).order_by(EventRecord.id)
 
     if event_type is not None:
-        stmt = stmt.where(
-            EventRecord.event_type == event_type
-        )
+        stmt = stmt.where(EventRecord.event_type == event_type)
 
     return session.scalars(stmt).all()
 
 
 @app.get("/events/{event_id}", response_model=EventRead)
-def get_event(
-    event_id: int,
-    session: Session = Depends(get_db)
-):
+def get_event(event_id: int, session: Session = Depends(get_db)):
     record = session.get(EventRecord, event_id)
 
     if record is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Event not found"
-        )
+        raise HTTPException(status_code=404, detail="Event not found")
 
     return record
+
 
 @app.delete("/events/{event_id}", status_code=204, response_class=Response)
 def delete_event(
@@ -249,6 +223,7 @@ def delete_event(
     invalidate_metrics_cache(affected_type)
 
     return Response(status_code=204)
+
 
 @app.get("/metrics")
 def get_metrics(
@@ -291,6 +266,7 @@ def db_health(session: Session = Depends(get_db)) -> dict[str, str]:
 
     return {"database": "connected"}
 
+
 @app.get("/jobs/{task_id}")
 def get_job_status(task_id: str):
     task = celery_app.AsyncResult(task_id)
@@ -299,6 +275,7 @@ def get_job_status(task_id: str):
         "task_id": task_id,
         "state": task.state,
     }
+
 
 @app.get(
     "/internal/metrics",

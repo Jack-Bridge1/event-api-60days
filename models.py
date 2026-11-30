@@ -1,4 +1,3 @@
-
 from datetime import datetime
 
 from sqlalchemy import DateTime, Float, String, func
@@ -14,13 +13,10 @@ class EventRecord(Base):
 
     source: Mapped[str] = mapped_column(String(100))
 
-    event_type: Mapped[str] = mapped_column(
-        String(20), index=True
-    )
+    event_type: Mapped[str] = mapped_column(String(20), index=True)
 
     value: Mapped[float] = mapped_column(Float)
 
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now()
+        DateTime(timezone=True), server_default=func.now()
     )

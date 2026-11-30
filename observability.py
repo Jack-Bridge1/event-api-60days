@@ -1,11 +1,10 @@
-
 import contextvars
 import json
 import logging
 import re
 import sys
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from prometheus_client import Counter, Histogram
 
@@ -32,7 +31,7 @@ class JsonFormatter(logging.Formatter):
         data = {
             "timestamp": datetime.fromtimestamp(
                 record.created,
-                timezone.utc,
+                UTC,
             ).isoformat(),
             "level": record.levelname,
             "service": "event-api",
@@ -56,9 +55,7 @@ class JsonFormatter(logging.Formatter):
                 data[field] = getattr(record, field)
 
         if record.exc_info:
-            data["exception"] = self.formatException(
-                record.exc_info
-            )
+            data["exception"] = self.formatException(record.exc_info)
 
         return json.dumps(data, default=str)
 
@@ -69,8 +66,7 @@ def configure_logging():
     logger.propagate = False
 
     if not any(
-        getattr(handler, "_event_api_handler", False)
-        for handler in logger.handlers
+        getattr(handler, "_event_api_handler", False) for handler in logger.handlers
     ):
         handler = logging.StreamHandler(sys.stdout)
         handler.setFormatter(JsonFormatter())

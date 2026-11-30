@@ -1,15 +1,10 @@
 import json
-import logging
-from datetime import datetime, timezone
-
-from redis.exceptions import RedisError
-
-from cache import redis_client
-from celery_app import celery_app
 
 from redis.exceptions import ConnectionError as RedisConnectionError
 from redis.exceptions import TimeoutError as RedisTimeoutError
 
+from cache import redis_client
+from celery_app import celery_app
 from observability import configure_logging
 
 logger = configure_logging()
