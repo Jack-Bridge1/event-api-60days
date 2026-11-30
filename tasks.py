@@ -1,7 +1,6 @@
-
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from redis.exceptions import RedisError
 
@@ -21,9 +20,7 @@ def record_recent_event(
         "event_id": event_id,
         "event_type": event_type,
         "source": source,
-        "processed_at": datetime.now(
-            timezone.utc
-        ).isoformat(),
+        "processed_at": datetime.now(UTC).isoformat(),
     }
 
     logger.info(

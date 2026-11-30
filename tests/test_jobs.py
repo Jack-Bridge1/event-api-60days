@@ -1,12 +1,11 @@
 
-from unittest.mock import MagicMock
-
 import json
 from uuid import uuid4
 
 import pytest
 
 import jobs
+
 
 @pytest.fixture
 def activity_keys(monkeypatch):
@@ -31,8 +30,7 @@ def test_repeated_event_creates_one_activity_record(activity_keys):
     assert second == {"event_id": 42, "recorded": False}
 
     records = [
-        json.loads(item)
-        for item in jobs.redis_client.lrange(activity_keys, 0, -1)
+        json.loads(item) for item in jobs.redis_client.lrange(activity_keys, 0, -1)
     ]
     assert [record["event_id"] for record in records] == [42]
 
@@ -45,8 +43,6 @@ def test_feed_keeps_last_50_even_when_an_evicted_event_retries(activity_keys):
     assert retry == {"event_id": 1, "recorded": False}
 
     records = [
-        json.loads(item)
-        for item in jobs.redis_client.lrange(activity_keys, 0, -1)
+        json.loads(item) for item in jobs.redis_client.lrange(activity_keys, 0, -1)
     ]
     assert [record["event_id"] for record in records] == list(range(51, 1, -1))
-

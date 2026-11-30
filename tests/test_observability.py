@@ -1,4 +1,3 @@
-
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 
@@ -9,16 +8,11 @@ def test_request_id_is_preserved():
     with TestClient(main.app) as client:
         response = client.get(
             "/health",
-            headers={
-                "X-Request-ID": "day6-test-001"
-            },
+            headers={"X-Request-ID": "day6-test-001"},
         )
 
     assert response.status_code == 200
-    assert (
-        response.headers["X-Request-ID"]
-        == "day6-test-001"
-    )
+    assert response.headers["X-Request-ID"] == "day6-test-001"
 
 
 def test_missing_request_id_is_generated():
@@ -36,10 +30,7 @@ def test_prometheus_metrics_endpoint():
 
     assert response.status_code == 200
     assert "event_api_requests_total" in response.text
-    assert (
-        "event_api_request_duration_seconds"
-        in response.text
-    )
+    assert "event_api_request_duration_seconds" in response.text
 
 
 def test_readiness_returns_503_when_db_fails(
