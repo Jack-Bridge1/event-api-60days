@@ -1,11 +1,5 @@
-from fastapi.testclient import TestClient
-
-from main import app
-
-
-def test_metrics_response_contract():
-    with TestClient(app) as client:
-        response = client.get("/metrics")
+def test_metrics_response_contract(client):
+    response = client.get("/metrics")
 
     assert response.status_code == 200
 

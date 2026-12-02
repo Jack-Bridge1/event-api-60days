@@ -2,53 +2,8 @@ import logging
 from unittest.mock import Mock
 
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
-from sqlalchemy.pool import StaticPool
 
-import cache
 import main
-from db import Base, get_db
-from main import app
-
-
-class FakeRedis:
-    def __init__(self):
-        self.data = {}
-
-    def get(self, key):
-        return self.data.get(key)
-
-    def set(self, key, value, *, ex):
-        self.data[key] = value
-
-    def delete(self, key):
-        self.data.pop(key, None)
-
-
-@pytest.fixture
-def client(monkeypatch):
-    monkeypatch.setattr(cache, "redis_client", FakeRedis())
-    engine = create_engine(
-        "sqlite+pysqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-
-    Base.metadata.create_all(bind=engine)
-
-    def get_test_db():
-        with Session(engine) as session:
-            yield session
-
-    app.dependency_overrides[get_db] = get_test_db
-
-    with TestClient(app) as test_client:
-        yield test_client
-
-    app.dependency_overrides.clear()
-    engine.dispose()
 
 
 def test_health(client):
