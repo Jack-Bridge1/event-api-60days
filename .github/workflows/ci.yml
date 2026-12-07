@@ -83,7 +83,7 @@ jobs:
 
       - name: Run pytest
         run: |
-          python -m pytest -q
+          python -m pytest -q tests/
 
   docker-build:
     name: Build Docker image
