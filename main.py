@@ -33,7 +33,15 @@ from observability import (
     request_id_context,
 )
 
+from object_storage import router as objects_router
+
+from botocore.exceptions import BotoCoreError, ClientError
+
+from export_service import export_events_to_s3
+
 logging.basicConfig(level=logging.INFO)
+
+logger = logging.getLogger(__name__)
 
 SLOW_REQUEST_THRESHOLD_MS = int(os.getenv("SLOW_REQUEST_THRESHOLD_MS", "500"))
 EventType = Literal["click", "page_view", "purchase"]
@@ -53,6 +61,8 @@ class EventRead(EventCreate):
 
 
 app = FastAPI(title="Event Platform API")
+
+app.include_router(objects_router)
 
 logger = configure_logging()
 
@@ -286,3 +296,16 @@ def prometheus_metrics():
         content=generate_latest(),
         media_type=CONTENT_TYPE_LATEST,
     )
+
+
+@app.post("/exports/events")
+def export_events(db: Session = Depends(get_db)):
+    try:
+        return export_events_to_s3(db)
+
+    except (BotoCoreError, ClientError):
+        logger.exception("S3 export failed")
+        raise HTTPException(
+            status_code=503,
+            detail="Event export storage is unavailable.",
+        )

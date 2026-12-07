@@ -1,4 +1,5 @@
 .venv/
+.venv-day10/
 .env
 .git/
 __pycache__/

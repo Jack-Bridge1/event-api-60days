@@ -2,7 +2,10 @@
 __pycache__/
 .pytest_cache/
 *.pyc
+.venv/
 .venv-ci/
+.venv-wsl/
+.venv-day10/
 .ruff_cache/
 .coverage
 htmlcov/
