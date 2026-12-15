@@ -1,0 +1,12 @@
+
+services:
+  api:
+    environment:
+      DAY12_JWT_SECRET_FILE: /run/secrets/day12_jwt_secret
+
+    secrets:
+      - day12_jwt_secret
+
+secrets:
+  day12_jwt_secret:
+    file: ./day12/secrets/jwt_hs256.key

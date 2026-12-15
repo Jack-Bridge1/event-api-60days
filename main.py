@@ -39,6 +39,8 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 from export_service import export_events_to_s3
 
+from security import router as security_router
+
 logging.basicConfig(level=logging.INFO)
 
 logger = logging.getLogger(__name__)
@@ -63,6 +65,8 @@ class EventRead(EventCreate):
 app = FastAPI(title="Event Platform API")
 
 app.include_router(objects_router)
+
+app.include_router(security_router)
 
 logger = configure_logging()
 

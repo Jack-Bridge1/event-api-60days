@@ -30,6 +30,8 @@ router = APIRouter(
 BUCKET = os.getenv("S3_BUCKET", "event-artifacts")
 MAX_BYTES = 1024 * 1024  # 1 MiB for this lab
 
+class StorageConfigurationError(RuntimeError):
+    pass
 
 def make_s3_client():
     endpoint = os.getenv("S3_ENDPOINT_URL")
@@ -45,9 +47,10 @@ def make_s3_client():
             "127.0.0.1",
         }
     ):
-        raise RuntimeError(
-            "A local Moto S3 endpoint is required"
-        )
+        # raise RuntimeError(
+        #     "A local Moto S3 endpoint is required"
+        # )
+        raise StorageConfigurationError("A local Moto S3 endpoint is required")
 
     return boto3.client(
         "s3",

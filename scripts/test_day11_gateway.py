@@ -5,7 +5,12 @@ import urllib.request
 
 from urllib.request import urlopen
 
-BASE = "http://127.0.0.1:8080"
+import os
+
+BASE = os.getenv(
+    "GATEWAY_TEST_URL",
+    "http://127.0.0.1:8080",
+)
 
 
 def get(path):
@@ -83,7 +88,7 @@ def test_internal_metrics_are_blocked():
         )
 
 def test_versioned_routes():
-    base_url = "http://127.0.0.1:8080"
+    base_url = BASE
 
     for path in ("/health", "/metrics"):
         with urlopen(f"{base_url}{path}", timeout=10) as original:

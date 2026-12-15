@@ -18,3 +18,7 @@ htmlcov/
 **/crash.*.log
 **/terraform.tfvars
 **/*.auto.tfvars
+
+# Day 12 local secrets
+/day12/secrets/
+.venv-day12/

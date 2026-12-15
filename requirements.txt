@@ -12,3 +12,4 @@ pytest-cov
 boto3>=1.40,<2
 python-multipart>=0.0.20,<1
 moto[s3]==5.2.6
+PyJWT>=2.12,<3
