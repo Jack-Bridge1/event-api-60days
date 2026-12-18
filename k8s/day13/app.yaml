@@ -1,0 +1,100 @@
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: day13-html
+  namespace: study-day13
+data:
+  index.html: |
+    <!DOCTYPE html>
+    <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <title>Day 13 Kubernetes</title>
+      </head>
+      <body>
+        <h1>Day 13: Kubernetes v2 is working!</h1>
+        <p>Event API 60-Day Curriculum</p>
+        <p>Local kind cluster, $0 cloud cost.</p>
+      </body>
+    </html>
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: day13-web
+  namespace: study-day13
+spec:
+  replicas: 2
+
+  selector:
+    matchLabels:
+      app: day13-web
+
+  template:
+    metadata:
+      labels:
+        app: day13-web
+
+    spec:
+      automountServiceAccountToken: false
+
+      containers:
+        - name: nginx
+          image: nginx:alpine
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - name: http
+              containerPort: 80
+
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 2
+            periodSeconds: 5
+
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 10
+
+          volumeMounts:
+            - name: web-content
+              mountPath: /usr/share/nginx/html
+              readOnly: true
+
+      volumes:
+        - name: web-content
+          configMap:
+            name: day13-html
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: day13-web
+  namespace: study-day13
+spec:
+  type: ClusterIP
+
+  selector:
+    app: day13-web
+
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      protocol: TCP
